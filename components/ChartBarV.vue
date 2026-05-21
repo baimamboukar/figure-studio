@@ -34,7 +34,15 @@
         :font-family="chartStyle.labelFamily as string"
         :font-size="(chartStyle.labelSize as number) - 2"
         font-weight="400"
-      >{{ fmt(tick) }}</text>
+      >{{ isLog ? fmtLog(tick) : fmt(tick) }}</text>
+    </g>
+
+    <!-- Reference lines -->
+    <g v-for="rl in refLines" :key="'rl-' + rl.id">
+      <line :x1="pl" :x2="pl + innerW" :y1="valY(rl.value)" :y2="valY(rl.value)"
+            :stroke="rl.color" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.85" />
+      <text v-if="rl.label" :x="pl + innerW + 5" :y="valY(rl.value) + 4"
+            :fill="rl.color" font-size="10" font-family="'Geist Mono', monospace">{{ rl.label }}</text>
     </g>
 
     <!-- Bars + error bars -->
@@ -98,8 +106,8 @@
 </template>
 
 <script setup lang="ts">
-import type { ChartData, SigBracket } from '~/composables/useFigureState'
-import { niceTicks, fmt } from '~/utils/chartHelpers'
+import type { ChartData, SigBracket, RefLine } from '~/composables/useFigureState'
+import { niceTicks, logTicks, fmt, fmtLog } from '~/utils/chartHelpers'
 
 const props = defineProps<{
   data: ChartData
@@ -117,11 +125,15 @@ const cats = computed(() => props.data.categories || props.data.series[0]?.value
 const values = computed(() => props.data.series[0]?.values?.map(v => +v) || [])
 const errors = computed(() => props.data.series[0]?.errors?.map(v => +v) ?? [])
 
+const isLog = computed(() => !!props.chartStyle.logScale)
+const refLines = computed(() => (props.chartStyle.refLines as RefLine[]) ?? [])
+
 const ticks = computed(() => {
   const errs = errors.value
   const bs = (props.chartStyle.sigBrackets as SigBracket[]) ?? []
   const max = Math.max(...values.value.map((v, i) => v + (errs[i] ?? 0)), 0)
   const min = Math.min(...values.value.map((v, i) => v - (errs[i] ?? 0)), 0)
+  if (isLog.value) return logTicks(Math.max(min, 1e-10), max)
   const range = (max - min) || Math.abs(max) || 1
   const extMax = bs.length > 0 ? max + range * 0.35 : max
   return niceTicks(min, extMax, 5)
@@ -137,6 +149,12 @@ const capW = computed(() => Math.min(barW.value * 0.45, 16))
 const zeroY = computed(() => pt + innerH.value - ((0 - ticks.value.min) / (ticks.value.max - ticks.value.min)) * innerH.value)
 
 function valY(v: number) {
+  if (isLog.value) {
+    const lv = Math.log10(Math.max(v, 1e-10))
+    const lMin = Math.log10(ticks.value.min)
+    const lMax = Math.log10(ticks.value.max)
+    return pt + innerH.value - ((lv - lMin) / (lMax - lMin)) * innerH.value
+  }
   return pt + innerH.value - ((v - ticks.value.min) / (ticks.value.max - ticks.value.min)) * innerH.value
 }
 

@@ -28,3 +28,21 @@ export function fmt(v: number): string {
   if (Math.abs(v) < 1) return (+v.toFixed(2)).toString()
   return (+v.toFixed(2)).toString()
 }
+
+export function logTicks(min: number, max: number): Ticks {
+  const safeMin = Math.max(min, 1e-10)
+  const safeMax = Math.max(max, safeMin * 10)
+  const eMin = Math.floor(Math.log10(safeMin))
+  const eMax = Math.ceil(Math.log10(safeMax))
+  const ticks: number[] = []
+  for (let e = eMin; e <= eMax; e++) ticks.push(Math.pow(10, e))
+  return { ticks, min: Math.pow(10, eMin), max: Math.pow(10, eMax) }
+}
+
+export function fmtLog(v: number): string {
+  if (v >= 1000) return v.toLocaleString()
+  if (v >= 1) return String(+v.toFixed(0))
+  if (v >= 0.01) return String(+v.toFixed(2))
+  const e = Math.round(Math.log10(v))
+  return `10^${e}`
+}

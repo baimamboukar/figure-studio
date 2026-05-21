@@ -12,7 +12,7 @@
       }"
     >
       <svg
-        viewBox="0 0 1600 800"
+        viewBox="0 0 1600 860"
         width="100%"
         height="100%"
         preserveAspectRatio="xMidYMid meet"
@@ -21,7 +21,7 @@
         <!-- Panel label (a), (b), ... -->
         <text
           x="28"
-          y="40"
+          y="44"
           :font-family="labelFamily"
           font-size="30"
           :fill="hex(titleColor, 0.72)"
@@ -32,19 +32,21 @@
         <text
           v-if="panel.title"
           x="88"
-          y="40"
+          y="44"
           :font-family="labelFamily"
           font-size="22"
           :fill="hex(titleColor, 0.5)"
           font-weight="500"
         >{{ panel.title }}</text>
-        <!-- Chart -->
-        <FigureChart
-          :type="panel.chartType"
-          :data="panelData(panel)"
-          :chart-style="chartStyle"
-          :palette="palette"
-        />
+        <!-- Chart pushed down to give title room -->
+        <g transform="translate(0, 60)">
+          <FigureChart
+            :type="panel.chartType"
+            :data="panelData(panel)"
+            :chart-style="chartStyle"
+            :palette="palette"
+          />
+        </g>
       </svg>
     </div>
   </div>

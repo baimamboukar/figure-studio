@@ -15,20 +15,19 @@
           <UiField label="Chart type">
             <UiSegmented
               :model-value="state.chartType"
-              :options="[
-                { value: 'barH', label: 'Bar H' },
-                { value: 'barV', label: 'Bar V' },
-                { value: 'barGrouped', label: 'Grouped' }
-              ]"
+              :options="[{ value: 'barH', label: 'Bar H' }, { value: 'barV', label: 'Bar V' }, { value: 'barGrouped', label: 'Grouped' }]"
               @update:model-value="set({ chartType: $event as FigureState['chartType'] })"
             />
             <div style="height: 6px" />
             <UiSegmented
               :model-value="state.chartType"
-              :options="[
-                { value: 'line', label: 'Line' },
-                { value: 'scatter', label: 'Scatter' }
-              ]"
+              :options="[{ value: 'boxPlot', label: 'Box' }, { value: 'violin', label: 'Violin' }, { value: 'area', label: 'Area' }]"
+              @update:model-value="set({ chartType: $event as FigureState['chartType'] })"
+            />
+            <div style="height: 6px" />
+            <UiSegmented
+              :model-value="state.chartType"
+              :options="[{ value: 'line', label: 'Line' }, { value: 'scatter', label: 'Scatter' }, { value: 'heatmap', label: 'Heatmap' }]"
               @update:model-value="set({ chartType: $event as FigureState['chartType'] })"
             />
           </UiField>
@@ -42,6 +41,14 @@
 
         <template v-if="state.mode === 'image'">
           <ImageUploader :image-url="state.imageUrl" @update:image-url="set({ imageUrl: $event })" />
+          <div style="height: 6px" />
+          <UiField label="Fit mode">
+            <UiSegmented
+              :model-value="state.imageObjectFit"
+              :options="[{ value: 'cover', label: 'Fill' }, { value: 'contain', label: 'Fit' }]"
+              @update:model-value="set({ imageObjectFit: $event as 'cover' | 'contain' })"
+            />
+          </UiField>
         </template>
 
         <!-- MULTI-PANEL -->
@@ -78,7 +85,13 @@
               <div style="height: 6px" />
               <UiSegmented
                 :model-value="activePanel.chartType"
-                :options="[{ value: 'line', label: 'Line' }, { value: 'scatter', label: 'Scatter' }]"
+                :options="[{ value: 'boxPlot', label: 'Box' }, { value: 'violin', label: 'Violin' }, { value: 'area', label: 'Area' }]"
+                @update:model-value="setPanel(activePanelIdx, { chartType: $event as PanelState['chartType'] })"
+              />
+              <div style="height: 6px" />
+              <UiSegmented
+                :model-value="activePanel.chartType"
+                :options="[{ value: 'line', label: 'Line' }, { value: 'scatter', label: 'Scatter' }, { value: 'heatmap', label: 'Heatmap' }]"
                 @update:model-value="setPanel(activePanelIdx, { chartType: $event as PanelState['chartType'] })"
               />
             </UiField>
@@ -262,6 +275,41 @@
         <UiField label="Grid color">
           <UiColorPicker :model-value="state.gridColor" @update:model-value="set({ gridColor: $event })" />
         </UiField>
+        <UiField label="Y axis scale">
+          <UiSegmented
+            :model-value="state.logScale ? 'log' : 'linear'"
+            :options="[{ value: 'linear', label: 'Linear' }, { value: 'log', label: 'Log₁₀' }]"
+            @update:model-value="set({ logScale: $event === 'log' })"
+          />
+        </UiField>
+      </UiSection>
+
+      <!-- REFERENCE LINES -->
+      <UiSection v-if="state.mode === 'chart'" title="Reference lines">
+        <div v-if="!(state.refLines ?? []).length" class="anno-empty">
+          No lines yet — add a threshold or baseline
+        </div>
+        <div v-for="rl in (state.refLines ?? [])" :key="rl.id" class="anno-item">
+          <div class="anno-row">
+            <input
+              type="number"
+              class="ref-value-input"
+              :value="rl.value"
+              placeholder="y = 0"
+              @change="updateRefLine(rl.id, { value: +($event.target as HTMLInputElement).value })"
+            />
+            <UiTextInput
+              :model-value="rl.label"
+              placeholder="label"
+              @update:model-value="updateRefLine(rl.id, { label: $event })"
+            />
+            <button class="anno-delete" @click="deleteRefLine(rl.id)">×</button>
+          </div>
+          <div class="anno-row">
+            <UiColorPicker :model-value="rl.color" @update:model-value="updateRefLine(rl.id, { color: $event })" />
+          </div>
+        </div>
+        <button class="add-item-btn" @click="addRefLine">+ add line</button>
       </UiSection>
 
       <!-- SIGNIFICANCE BRACKETS -->
@@ -291,7 +339,7 @@
             />
           </div>
         </div>
-        <button class="sidebar-new-btn" @click="addBracket">+ add bracket</button>
+        <button class="add-item-btn" @click="addBracket">+ add bracket</button>
       </UiSection>
 
       <!-- ANNOTATIONS -->
@@ -318,18 +366,20 @@
               :options="[{ value: 20, label: 'S' }, { value: 28, label: 'M' }, { value: 36, label: 'L' }, { value: 48, label: 'XL' }]"
               @update:model-value="updateAnnotation(ann.id, { fontSize: $event as number })"
             />
-            <UiColorPicker
-              :model-value="ann.color"
-              @update:model-value="updateAnnotation(ann.id, { color: $event })"
-            />
             <UiSegmented
               :model-value="ann.fontWeight"
               :options="[{ value: 400, label: 'Reg' }, { value: 600, label: 'Semi' }, { value: 700, label: 'Bold' }]"
               @update:model-value="updateAnnotation(ann.id, { fontWeight: $event as 400 | 600 | 700 })"
             />
           </div>
+          <div class="anno-row">
+            <UiColorPicker
+              :model-value="ann.color"
+              @update:model-value="updateAnnotation(ann.id, { color: $event })"
+            />
+          </div>
         </div>
-        <button class="sidebar-new-btn" @click="addAnnotation">+ add label</button>
+        <button class="add-item-btn" @click="addAnnotation">+ add label</button>
       </UiSection>
 
       <!-- EXPORT -->
@@ -364,6 +414,7 @@
     <!-- Bottom action bar -->
     <div class="panel-actions">
       <button class="reset-btn" @click="$emit('reset')">Reset</button>
+      <button class="copy-btn" @click="$emit('copy')" title="Copy as PNG to clipboard">⎘</button>
       <button class="export-btn" @click="$emit('export', state.exportFormat)">
         <span>Export</span>
         <span class="export-meta">
@@ -377,7 +428,7 @@
 </template>
 
 <script setup lang="ts">
-import type { FigureState, Palette, PanelState, Annotation, SigBracket } from '~/composables/useFigureState'
+import type { FigureState, Palette, PanelState, Annotation, SigBracket, RefLine } from '~/composables/useFigureState'
 import { FONT_OPTIONS, ASPECT_MAP, makeDefaultPanel } from '~/composables/useFigureState'
 
 const props = defineProps<{
@@ -388,6 +439,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:state': [patch: Partial<FigureState>]
   export: [format: string]
+  copy: []
   reset: []
 }>()
 
@@ -436,6 +488,27 @@ function updateAnnotation(id: string, patch: Partial<Annotation>) {
 
 function deleteAnnotation(id: string) {
   set({ annotations: (props.state.annotations ?? []).filter(a => a.id !== id) })
+}
+
+// ── reference lines ───────────────────────────────────────────────────────────
+
+function addRefLine() {
+  const rl: RefLine = {
+    id: Date.now().toString(),
+    value: 0,
+    label: '',
+    color: '#cc4444',
+  }
+  set({ refLines: [...(props.state.refLines ?? []), rl] })
+}
+
+function updateRefLine(id: string, patch: Partial<RefLine>) {
+  const updated = (props.state.refLines ?? []).map(r => r.id === id ? { ...r, ...patch } : r)
+  set({ refLines: updated })
+}
+
+function deleteRefLine(id: string) {
+  set({ refLines: (props.state.refLines ?? []).filter(r => r.id !== id) })
 }
 
 // ── significance brackets ─────────────────────────────────────────────────────
@@ -717,6 +790,39 @@ const formats = [
   cursor: pointer;
 }
 
+.copy-btn {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--app-border-2);
+  color: var(--app-text-dim);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s;
+}
+
+.copy-btn:hover {
+  border-color: var(--app-accent);
+  color: var(--app-accent);
+}
+
+.ref-value-input {
+  width: 72px;
+  flex-shrink: 0;
+  padding: 6px 10px;
+  background: var(--app-panel-2);
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  color: var(--app-text);
+  font-size: 12px;
+  font-family: 'Geist Mono', monospace;
+  outline: none;
+}
+
+.ref-value-input:focus {
+  border-color: var(--app-accent);
+}
+
 .export-btn {
   flex: 1;
   padding: 11px 14px;
@@ -749,18 +855,40 @@ const formats = [
   padding: 4px 0 8px;
 }
 
+.add-item-btn {
+  width: 100%;
+  padding: 7px 12px;
+  margin-top: 4px;
+  background: transparent;
+  border: 1px dashed var(--app-border-2);
+  border-radius: 8px;
+  color: var(--app-text-dim);
+  font-size: 11px;
+  font-weight: 500;
+  font-family: 'Geist Mono', monospace;
+  letter-spacing: 0.03em;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.12s, color 0.12s;
+}
+
+.add-item-btn:hover {
+  border-color: var(--app-accent);
+  color: var(--app-accent);
+}
+
 .anno-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--app-border);
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--app-border);
 }
 
 .anno-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .anno-delete {
@@ -790,7 +918,7 @@ const formats = [
   flex-direction: column;
   gap: 6px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--app-border);
+  border-top: 1px solid var(--app-border);
 }
 
 .sig-row {

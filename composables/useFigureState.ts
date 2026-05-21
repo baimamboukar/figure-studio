@@ -29,11 +29,18 @@ export interface SigBracket {
   label: 'ns' | '*' | '**' | '***' | '****'
 }
 
+export interface RefLine {
+  id: string
+  value: number
+  label: string
+  color: string
+}
+
 export interface FigureState {
   mode: 'chart' | 'image' | 'multi'
   panels: PanelState[]
   panelLayout: '1x2' | '2x1' | '1x3' | '3x1' | '2x2'
-  chartType: 'barH' | 'barV' | 'barGrouped' | 'line' | 'scatter'
+  chartType: 'barH' | 'barV' | 'barGrouped' | 'line' | 'scatter' | 'boxPlot' | 'violin' | 'heatmap' | 'area'
   layout: 'compact' | 'standard' | 'spacious' | 'split'
   exportScale: 1 | 2 | 3 | 4
   exportFormat: 'png' | 'jpeg' | 'svg'
@@ -67,13 +74,16 @@ export interface FigureState {
   annotations: Annotation[]
   sigBrackets: SigBracket[]
 
+  imageObjectFit: 'cover' | 'contain'
   palette: string[]
   barRadius: number
   showValues: boolean
   showErrors: boolean
   barStroke: boolean
+  logScale: boolean
   axisColor: string
   gridColor: string
+  refLines: RefLine[]
 }
 
 export interface Palette {
@@ -223,7 +233,7 @@ export const FONT_OPTIONS = {
 
 export interface PanelState {
   id: string
-  chartType: 'barH' | 'barV' | 'barGrouped' | 'line' | 'scatter'
+  chartType: 'barH' | 'barV' | 'barGrouped' | 'line' | 'scatter' | 'boxPlot' | 'violin' | 'heatmap' | 'area'
   data: ChartData
   dataText: string
   xLabel: string
@@ -290,14 +300,17 @@ export const DEFAULT_STATE: FigureState = {
 
   annotations: [],
   sigBrackets: [],
+  imageObjectFit: 'cover',
 
   palette: ['#e08560', '#b0a4c8', '#7a8a6f', '#d4b169'],
   barRadius: 14,
   showValues: true,
   showErrors: true,
   barStroke: false,
+  logScale: false,
   axisColor: 'rgba(0,0,0,0.55)',
   gridColor: 'rgba(0,0,0,0.08)',
+  refLines: [],
 }
 
 export interface Example {
@@ -425,6 +438,103 @@ export const EXAMPLES: Example[] = [
               [0.9, 0.08],
             ],
           },
+        ],
+      },
+    },
+  },
+  {
+    id: 'box-plot',
+    name: 'Treatment groups',
+    desc: 'Box plot · three conditions',
+    icon: 'boxPlot',
+    patch: {
+      mode: 'chart',
+      chartType: 'boxPlot',
+      title: 'Response by treatment condition',
+      subtitle: 'Control vs. two interventions · n = 20 each',
+      caption: 'Figure 5. Distribution of response scores across three conditions. Boxes show IQR, whiskers extend to 1.5×IQR, dots are outliers.',
+      xLabel: 'Condition',
+      yLabel: 'Response score',
+      data: {
+        xLabel: 'Condition',
+        yLabel: 'Score',
+        series: [
+          { name: 'Control',     values: [2.1,2.3,2.5,2.4,2.6,2.2,2.7,2.3,2.5,2.4,2.8,2.1,2.9,2.3,2.5,2.4,2.6,2.3,2.7,2.4] },
+          { name: 'Treatment A', values: [3.2,3.5,3.1,3.8,3.3,3.6,4.2,3.4,3.7,3.2,3.9,3.5,3.3,3.6,3.8,3.4,3.7,3.5,3.6,3.4] },
+          { name: 'Treatment B', values: [4.1,4.5,4.3,4.7,4.2,4.8,4.4,4.6,4.3,4.9,4.5,4.2,4.7,4.4,4.6,4.3,4.8,4.5,4.3,4.6] },
+        ],
+      },
+    },
+  },
+  {
+    id: 'violin',
+    name: 'Score distribution',
+    desc: 'Violin plot · two groups',
+    icon: 'violin',
+    patch: {
+      mode: 'chart',
+      chartType: 'violin',
+      title: 'Alignment score distribution by model family',
+      subtitle: '50 samples per group',
+      caption: 'Figure 6. Kernel density estimates of alignment scores. Center line = median, thick bar = IQR.',
+      xLabel: 'Model family',
+      yLabel: 'Alignment score',
+      data: {
+        xLabel: 'Family',
+        yLabel: 'Score',
+        series: [
+          { name: 'Family A', values: [0.55,0.60,0.58,0.72,0.65,0.61,0.70,0.68,0.74,0.62,0.59,0.77,0.63,0.66,0.71,0.64,0.69,0.73,0.60,0.67,0.75,0.58,0.62,0.70,0.65,0.68,0.72,0.59,0.76,0.64,0.61,0.69,0.74,0.66,0.70,0.63,0.78,0.57,0.65,0.71,0.60,0.67,0.73,0.62,0.68,0.75,0.64,0.70,0.58,0.66] },
+          { name: 'Family B', values: [0.40,0.45,0.50,0.42,0.55,0.48,0.43,0.52,0.46,0.58,0.41,0.54,0.49,0.44,0.57,0.47,0.53,0.42,0.60,0.46,0.51,0.45,0.56,0.43,0.50,0.48,0.62,0.44,0.53,0.47,0.41,0.55,0.50,0.46,0.59,0.43,0.52,0.48,0.45,0.57,0.42,0.54,0.49,0.44,0.61,0.47,0.51,0.46,0.56,0.43] },
+        ],
+      },
+    },
+  },
+  {
+    id: 'heatmap',
+    name: 'Benchmark matrix',
+    desc: 'Heatmap · models × tasks',
+    icon: 'heatmap',
+    patch: {
+      mode: 'chart',
+      chartType: 'heatmap',
+      title: 'Model performance across benchmarks',
+      subtitle: 'Normalized accuracy · four models × five tasks',
+      caption: 'Figure 7. Accuracy on five standard benchmarks. Darker cells indicate higher scores.',
+      xLabel: 'Benchmark',
+      yLabel: 'Model',
+      data: {
+        xLabel: 'Benchmark',
+        yLabel: 'Model',
+        categories: ['MMLU', 'GSM8K', 'HumanEval', 'HellaSwag', 'ARC'],
+        series: [
+          { name: 'Model A',    values: [0.87, 0.92, 0.85, 0.95, 0.96] },
+          { name: 'Model B',    values: [0.89, 0.88, 0.87, 0.93, 0.94] },
+          { name: 'Model C',    values: [0.83, 0.84, 0.78, 0.88, 0.90] },
+          { name: 'Model D',    values: [0.79, 0.76, 0.68, 0.85, 0.83] },
+        ],
+      },
+    },
+  },
+  {
+    id: 'area',
+    name: 'Metric over time',
+    desc: 'Area chart · two metrics',
+    icon: 'area',
+    patch: {
+      mode: 'chart',
+      chartType: 'area',
+      title: 'Precision and recall over training',
+      subtitle: 'Epoch 1–8 · validation set',
+      caption: 'Figure 8. Precision and recall on the validation set across training epochs.',
+      xLabel: 'Epoch',
+      yLabel: 'Score',
+      data: {
+        xLabel: 'Epoch',
+        yLabel: 'Score',
+        categories: ['1', '2', '3', '4', '5', '6', '7', '8'],
+        series: [
+          { name: 'Precision', values: [0.62, 0.68, 0.73, 0.78, 0.82, 0.85, 0.87, 0.88] },
+          { name: 'Recall',    values: [0.78, 0.76, 0.74, 0.72, 0.75, 0.78, 0.80, 0.81] },
         ],
       },
     },

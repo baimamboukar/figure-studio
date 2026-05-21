@@ -30,6 +30,14 @@
     <text v-if="data.xLabel" :x="pl + innerW / 2" :y="h - 18" text-anchor="middle" :fill="chartStyle.labelColor as string" :font-family="chartStyle.labelFamily as string" :font-size="chartStyle.labelSize as number" font-weight="500">{{ data.xLabel }}</text>
     <text v-if="data.yLabel" x="28" :y="pt + innerH / 2" text-anchor="middle" :transform="`rotate(-90, 28, ${pt + innerH / 2})`" :fill="chartStyle.labelColor as string" :font-family="chartStyle.labelFamily as string" :font-size="chartStyle.labelSize as number" font-weight="500">{{ data.yLabel }}</text>
 
+    <!-- Reference lines -->
+    <g v-for="rl in (chartStyle.refLines as RefLine[])" :key="'rl-' + rl.id">
+      <line :x1="pl" :x2="pl + innerW" :y1="yToSvg(rl.value)" :y2="yToSvg(rl.value)"
+            :stroke="rl.color" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.85" />
+      <text v-if="rl.label" :x="pl + innerW + 5" :y="yToSvg(rl.value) + 4"
+            :fill="rl.color" font-size="10" font-family="'Geist Mono', monospace">{{ rl.label }}</text>
+    </g>
+
     <!-- Points -->
     <template v-for="(s, si) in data.series" :key="'series-' + si">
       <circle
@@ -50,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ChartData } from '~/composables/useFigureState'
+import type { ChartData, RefLine } from '~/composables/useFigureState'
 import { niceTicks, fmt } from '~/utils/chartHelpers'
 
 const props = defineProps<{

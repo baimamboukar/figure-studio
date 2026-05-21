@@ -23,8 +23,9 @@ defineEmits<{ 'update:modelValue': [value: string | number | boolean] }>()
 
 <style scoped>
 .segmented {
-  display: grid;
-  grid-template-columns: repeat(var(--cols, auto-fit), 1fr);
+  display: flex;
+  flex-direction: row;
+  width: 100%;
   background: var(--app-panel-2);
   border: 1px solid var(--app-border);
   border-radius: 8px;
@@ -33,6 +34,7 @@ defineEmits<{ 'update:modelValue': [value: string | number | boolean] }>()
 }
 
 .seg-btn {
+  flex: 1;
   padding: 6px 4px;
   border: none;
   border-radius: 6px;

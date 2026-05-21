@@ -38,6 +38,7 @@
       :palettes="PALETTES"
       @update:state="set"
       @export="onExport"
+      @copy="onCopy"
       @reset="reset"
     />
 
@@ -150,6 +151,25 @@ function toggleTheme() {
 const cbMode = ref<'' | 'deut' | 'prot' | 'trit' | 'achrom'>('')
 
 const workspaceRef = ref<{ getFigureEl: () => HTMLElement | null } | null>(null)
+
+async function onCopy() {
+  const figureEl = workspaceRef.value?.getFigureEl()
+  if (!figureEl) return
+  try {
+    const { toPng } = await import('html-to-image')
+    const noHandles = (node: HTMLElement) => !node.classList?.contains('anno-handle')
+    const dataUrl = await toPng(figureEl, {
+      pixelRatio: state.value.exportScale,
+      backgroundColor: state.value.outerBg,
+      filter: noHandles,
+    })
+    const res = await fetch(dataUrl)
+    const blob = await res.blob()
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+  } catch (e) {
+    alert('Copy failed: ' + (e as Error).message)
+  }
+}
 
 async function onExport(format: string) {
   const figureEl = workspaceRef.value?.getFigureEl()

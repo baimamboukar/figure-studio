@@ -107,6 +107,14 @@
       >{{ fmt(v) }}</text>
     </g>
 
+    <!-- Reference lines (vertical on horizontal bar chart) -->
+    <g v-for="rl in (chartStyle.refLines as RefLine[])" :key="'rl-' + rl.id">
+      <line :x1="valX(rl.value)" :x2="valX(rl.value)" :y1="pt" :y2="pt + innerH"
+            :stroke="rl.color" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.85" />
+      <text v-if="rl.label" :x="valX(rl.value) + 4" :y="pt - 6"
+            :fill="rl.color" font-size="10" font-family="'Geist Mono', monospace">{{ rl.label }}</text>
+    </g>
+
     <!-- Significance brackets -->
     <g v-for="br in sigBracketItems" :key="'br-' + br.id">
       <line :x1="br.bracketX" :x2="br.bracketX" :y1="br.y1" :y2="br.y2"
@@ -127,7 +135,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ChartData, SigBracket } from '~/composables/useFigureState'
+import type { ChartData, SigBracket, RefLine } from '~/composables/useFigureState'
 import { niceTicks, fmt } from '~/utils/chartHelpers'
 
 const props = defineProps<{

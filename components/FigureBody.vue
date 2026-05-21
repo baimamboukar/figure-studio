@@ -23,6 +23,7 @@
       :src="state.imageUrl"
       alt=""
       class="image-preview"
+      :style="{ objectFit: state.imageObjectFit }"
     />
     <div
       v-else
@@ -55,16 +56,12 @@ defineProps<{
 .image-body {
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
 }
 
 .image-preview {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .image-placeholder {

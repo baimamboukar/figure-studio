@@ -32,12 +32,20 @@
     <!-- Y ticks -->
     <g v-for="(tick, i) in ticks.ticks" :key="'tick-' + i">
       <line :x1="pl - 6" :x2="pl" :y1="tickY(tick)" :y2="tickY(tick)" :stroke="chartStyle.axisColor as string" stroke-width="1.2" />
-      <text :x="pl - 14" :y="tickY(tick) + 5" text-anchor="end" :fill="chartStyle.tickColor as string" :font-family="chartStyle.labelFamily as string" :font-size="(chartStyle.labelSize as number) - 2">{{ fmt(tick) }}</text>
+      <text :x="pl - 14" :y="tickY(tick) + 5" text-anchor="end" :fill="chartStyle.tickColor as string" :font-family="chartStyle.labelFamily as string" :font-size="(chartStyle.labelSize as number) - 2">{{ isLog ? fmtLog(tick) : fmt(tick) }}</text>
     </g>
 
     <!-- Axis labels -->
     <text v-if="data.xLabel" :x="pl + innerW / 2" :y="h - 18" text-anchor="middle" :fill="chartStyle.labelColor as string" :font-family="chartStyle.labelFamily as string" :font-size="chartStyle.labelSize as number" font-weight="500">{{ data.xLabel }}</text>
     <text v-if="data.yLabel" x="28" :y="pt + innerH / 2" text-anchor="middle" :transform="`rotate(-90, 28, ${pt + innerH / 2})`" :fill="chartStyle.labelColor as string" :font-family="chartStyle.labelFamily as string" :font-size="chartStyle.labelSize as number" font-weight="500">{{ data.yLabel }}</text>
+
+    <!-- Reference lines -->
+    <g v-for="rl in refLines" :key="'rl-' + rl.id">
+      <line :x1="pl" :x2="pl + innerW" :y1="tickY(rl.value)" :y2="tickY(rl.value)"
+            :stroke="rl.color" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.85" />
+      <text v-if="rl.label" :x="pl + innerW + 5" :y="tickY(rl.value) + 4"
+            :fill="rl.color" font-size="10" font-family="'Geist Mono', monospace">{{ rl.label }}</text>
+    </g>
 
     <!-- Lines, error bars, and dots -->
     <g v-for="(s, si) in data.series" :key="'series-' + si">
@@ -75,8 +83,8 @@
 </template>
 
 <script setup lang="ts">
-import type { ChartData } from '~/composables/useFigureState'
-import { niceTicks, fmt } from '~/utils/chartHelpers'
+import type { ChartData, RefLine } from '~/composables/useFigureState'
+import { niceTicks, logTicks, fmt, fmtLog } from '~/utils/chartHelpers'
 
 const props = defineProps<{
   data: ChartData
@@ -90,6 +98,9 @@ const pl = 80, pr = 40, pt = 40, pb = 90
 const innerW = computed(() => props.w - pl - pr)
 const innerH = computed(() => props.h - pt - pb)
 
+const isLog = computed(() => !!props.chartStyle.logScale)
+const refLines = computed(() => (props.chartStyle.refLines as RefLine[]) ?? [])
+
 const cats = computed(() => props.data.categories || props.data.series[0]?.values?.map((_, i) => String(i)) || [])
 const allValues = computed(() =>
   props.data.series.flatMap(s =>
@@ -99,9 +110,19 @@ const allValues = computed(() =>
     })
   )
 )
-const ticks = computed(() => niceTicks(Math.min(...allValues.value, 0), Math.max(...allValues.value, 0), 5))
+const ticks = computed(() => {
+  const minV = Math.min(...allValues.value, 0)
+  const maxV = Math.max(...allValues.value, 0)
+  return isLog.value ? logTicks(Math.max(minV, 1e-10), maxV) : niceTicks(minV, maxV, 5)
+})
 
 function tickY(v: number) {
+  if (isLog.value) {
+    const lv = Math.log10(Math.max(v, 1e-10))
+    const lMin = Math.log10(ticks.value.min)
+    const lMax = Math.log10(ticks.value.max)
+    return pt + innerH.value - ((lv - lMin) / (lMax - lMin)) * innerH.value
+  }
   return pt + innerH.value - ((v - ticks.value.min) / (ticks.value.max - ticks.value.min)) * innerH.value
 }
 
@@ -111,7 +132,7 @@ function catX(i: number) {
 }
 
 function pointY(v: number) {
-  return pt + innerH.value - ((v - ticks.value.min) / (ticks.value.max - ticks.value.min)) * innerH.value
+  return tickY(v)
 }
 
 function linePath(values: number[]) {
