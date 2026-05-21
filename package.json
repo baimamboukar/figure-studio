@@ -1,0 +1,25 @@
+{
+  "name": "figure-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt generate",
+    "dev": "nuxt dev --port 3000",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "watch": "nuxt generate",
+    "postinstall": "nuxt prepare",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "nuxt": "3.14.0",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0",
+    "html-to-image": "^1.11.11"
+  },
+  "devDependencies": {
+    "@nuxt/eslint": "^0.7.5",
+    "eslint": "^9.20.0",
+    "typescript": "^5.7.3"
+  }
+}
